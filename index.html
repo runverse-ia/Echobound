@@ -2,7 +2,21 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Echobound</title>
+<title>Echobound — Nintendo Switch Edition</title>
+<script>
+(function(w){
+if(!w.globalThis)w.globalThis=w;
+var P=w.CanvasRenderingContext2D&&CanvasRenderingContext2D.prototype;
+if(P&&!P.roundRect)P.roundRect=function(x,y,W,H,r){r=Math.max(0,Math.min(+r||0,W/2,H/2));this.moveTo(x+r,y);this.arcTo(x+W,y,x+W,y+H,r);this.arcTo(x+W,y+H,x,y+H,r);this.arcTo(x,y+H,x,y,r);this.arcTo(x,y,x+W,y,r);this.closePath();};
+if(w.PointerEvent)return;
+var cap={};
+Element.prototype.setPointerCapture=function(){};
+function send(type,t,p,id,kind){var e=document.createEvent('Event');e.initEvent(type,true,true);e.clientX=p.clientX;e.clientY=p.clientY;e.pointerId=id;e.pointerType=kind;t.dispatchEvent(e);}
+var lastTouch=0;
+[['touchstart','pointerdown'],['touchmove','pointermove'],['touchend','pointerup'],['touchcancel','pointercancel']].forEach(function(m){document.addEventListener(m[0],function(ev){lastTouch=Date.now();for(var i=0;i<ev.changedTouches.length;i++){var t=ev.changedTouches[i];send(m[1],t.target,t,t.identifier+2,'touch');}},{capture:true,passive:true});});
+[['mousedown','pointerdown'],['mousemove','pointermove'],['mouseup','pointerup']].forEach(function(m){document.addEventListener(m[0],function(ev){if(Date.now()-lastTouch<800)return;var t=cap.t||ev.target;if(m[0]==='mousedown')cap.t=t=ev.target;send(m[1],t,ev,1,'mouse');if(m[0]==='mouseup')cap.t=null;},true);});
+})(window);
+</script>
 <meta name="claude:search" content="Echobound, jogo de ação e exploração 2D estilo metroidvania em Canvas. O jogador controla Tinn, uma pequena criatura de manto gasto, e sua alma, o Eco, em combates, puzzles e chefes por cinco regiões interligadas. Teclado, controle Xbox ou Joy-Con, com salvamento, mapa e trilha sintetizada.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -102,7 +116,7 @@ noscript { color: #f3e6cd; font: 18px Georgia, serif; }
   let current = null; // último controle usado
   const scheme = () => (EB.Opt && SCHEMES[EB.Opt.keyboard] ? EB.Opt.keyboard : 'wasd');
   const I = (EB.Input = {
-    x: 0, y: 0, rx: 0, ry: 0, device: 'kb', padKind: 'xbox', mouse: { x: 0, y: 0, click: false, moved: false }, rumbleOn: true, fake: null, touch: new Set(), taps: new Set(),
+    x: 0, y: 0, rx: 0, ry: 0, device: 'touch', padKind: 'joy', mouse: { x: 0, y: 0, click: false, moved: false }, rumbleOn: true, fake: null, touch: new Set(), taps: new Set(),
     held: (a) => !!down[a], hit: (a) => !!hit[a],
     eat(a) { hit[a] = false; },
     clear() { for (const a of actions) hit[a] = false; I.mouse.click = false; },
@@ -110,7 +124,7 @@ noscript { color: #f3e6cd; font: 18px Georgia, serif; }
     labelsOf: (k) => LABEL[k],
     label: (a) => I.device === 'touch' ? ({ move: '◀ ▶', jump: 'PULO', attack: 'ATQ', dash: 'RAJADA', heal: 'CURA', echo: 'ECO', swap: 'TROCA', wave: 'ONDA', auto: 'MODO', follow: 'JUNTO', map: 'MAPA', cloak: 'MANTO', pause: '❚❚', confirm: 'PULO', cancel: '❚❚', interact: '▲', up: '▲', down: '▼' })[a] || a : LABEL[I.device === 'pad' ? I.padKind : scheme()][a] || (a === 'interact' ? '↑' : a),
     twinStick: () => I.device === 'pad' && (I.padKind === 'xbox' || I.padKind === 'joy'),
-    deviceName: () => (I.device === 'pad' ? NAMES[I.padKind] : 'Teclado, controle Xbox ou Joy-Con'),
+    deviceName: () => (I.device === 'pad' ? NAMES[I.padKind] : 'Joy-Con, toque ou cursor'),
     tick() {
       if (I.fake) return I.fakeTick();
       const K = SCHEMES[scheme()], pad = readPad(), now = {};
@@ -182,6 +196,8 @@ noscript { color: #f3e6cd; font: 18px Georgia, serif; }
         ax = hat > 1.05 || hat < -1.05 ? [0, 0, 0, 0] : [dz(Math.sin(a)), dz(-Math.cos(a)), 0, 0];
       }
     }
+    const h = p.axes[9];
+    if (!single && p.mapping !== 'standard' && h !== undefined && h >= -1.05 && h <= 1.05) { const d = Math.round(((h + 1) * 7) / 2); if (d === 7 || d <= 1) b[12] = 1; if (d >= 1 && d <= 3) b[15] = 1; if (d >= 3 && d <= 5) b[13] = 1; if (d >= 5) b[14] = 1; }
     if (single) ax[2] = ax[3] = 0;
     return { kind, b, ax, src: [p], key: String(p.index) };
   }
@@ -1894,21 +1910,19 @@ noscript { color: #f3e6cd; font: 18px Georgia, serif; }
   });
 
   // ---- menus prontos ----
-  U.titleMenu = () => ({ bare: true, back: false, align: 'left', x: 96, y: 262, items: [{ label: 'Jogar', fn: () => U.open(U.slots()) }, { label: 'Opções', fn: () => U.open(U.options()) }, { label: 'Controles', fn: () => U.open(U.controls()) }, { label: 'Tela cheia', fn: U.fullscreen }] });
+  U.titleMenu = () => ({ bare: true, back: false, align: 'left', x: 96, y: 262, items: [{ label: 'Jogar', fn: () => U.open(U.slots()) }, { label: 'Opções', fn: () => U.open(U.options()) }, { label: 'Controles', fn: () => U.open(U.controls()) }] });
   U.fullscreen = () => { try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* indisponível */ } };
   U.slots = () => { const mk = (i) => { const d = EB.Save.load(i); return { label: d ? EB.Rooms[d.bell.room].name : 'Novo despertar', right: d ? `${Math.floor(d.time / 3600)}h${String(Math.floor(d.time / 60) % 60).padStart(2, '0')}` : 'vazio', desc: d ? `${Object.keys(d.visited).length} salas · ${d.maxHp} sinos de vida · ${d.shards} cacos · ${d.notes} notas` : 'Começar uma nova jornada neste espaço.', fn: () => EB.Game.begin(i) }; }; const it = [0, 1, 2].map(mk); it.push({ label: 'Apagar um registro', fn: () => U.open(U.erase()) }, { label: 'Voltar', fn: () => U.close() }); return { title: 'Escolha um registro', align: 'left', x: 300, y: 200, items: it, shade: 0.93 }; };
   U.erase = () => ({ title: 'Apagar qual?', sub: 'Não há como desfazer.', align: 'left', x: 300, y: 220, shade: 0.9, items: [0, 1, 2].map((i) => { const d = EB.Save.load(i); return { label: d ? EB.Rooms[d.bell.room].name : 'vazio', off: !d, fn: () => { EB.Save.erase(i); U.close(); U.close(); U.open(U.slots()); } }; }).concat([{ label: 'Voltar', fn: () => U.close() }]) });
-  U.options = () => { const o = EB.Opt, keys = () => { o.keyboard = o.keyboard === 'wasd' ? 'classic' : 'wasd'; EB.applyOptions(); I.clear(); }, pc = (k) => ({ right: () => Math.round(o[k] * 100) + '%', adj: (d) => { o[k] = clamp(Math.round((o[k] + d * 0.1) * 10) / 10, 0, 1); EB.applyOptions(); } }), tg = (k) => ({ right: () => (o[k] ? 'sim' : 'não'), adj: () => { o[k] = !o[k]; EB.applyOptions(); } }); return { title: 'Opções', align: 'left', x: 300, y: 158, lh: 35, shade: 0.93, items: [{ label: 'Música', ...pc('music') }, { label: 'Efeitos', ...pc('sfx') }, { label: 'Tremor de tela', ...pc('shake') }, { label: 'Teclado', right: () => (o.keyboard === 'wasd' ? 'WASD + J K L' : 'Setas + Z X C'), adj: keys, desc: 'Nenhum dos dois precisa do mouse. As teclas estão em Controles.' }, { label: 'Pogo automático', ...tg('autoPogo'), desc: 'Caindo sobre inimigos ou espinhos, o ataque já sai para baixo.' }, { label: 'Vibração do controle', ...tg('rumble') }, { label: 'Modo gentil', ...tg('assist'), desc: 'Você fica protegido por mais tempo e causa mais dano. A história é a mesma.' }, { label: 'Voltar', fn: () => U.close() }] }; };
+  U.options = () => { const o = EB.Opt, keys = () => { o.keyboard = o.keyboard === 'wasd' ? 'classic' : 'wasd'; EB.applyOptions(); I.clear(); }, pc = (k) => ({ right: () => Math.round(o[k] * 100) + '%', adj: (d) => { o[k] = clamp(Math.round((o[k] + d * 0.1) * 10) / 10, 0, 1); EB.applyOptions(); } }), tg = (k) => ({ right: () => (o[k] ? 'sim' : 'não'), adj: () => { o[k] = !o[k]; EB.applyOptions(); } }); return { title: 'Opções', align: 'left', x: 300, y: 140, lh: 31, shade: 0.93, items: [{ label: 'Switch e diagnóstico', fn: () => EB.openSwitch() }, { label: 'Música', ...pc('music') }, { label: 'Efeitos', ...pc('sfx') }, { label: 'Tremor de tela', ...pc('shake') }, { label: 'Pogo automático', ...tg('autoPogo'), desc: 'Caindo sobre inimigos ou espinhos, o ataque já sai para baixo.' }, { label: 'Vibração do controle', ...tg('rumble') }, { label: 'Modo gentil', ...tg('assist'), desc: 'Você fica protegido por mais tempo e causa mais dano. A história é a mesma.' }, { label: 'Voltar', fn: () => U.close() }] }; };
   U.controls = () => ({ back: true, items: [{ label: 'Voltar', fn: () => U.close() }], y: 508, bare: true, draw(c) {
     shade(c, 0.88); text(c, 'Controles', VW / 2, 52, { size: 40, title: true, align: 'center' });
-    const kb = I.labelsOf(I.scheme()), xb = I.labelsOf('xbox'), jo = I.labelsOf('joy'), jl = I.labelsOf('joyL'), jr = I.labelsOf('joyR');
-    const row = (name, a, pre = '') => [name, pre + kb[a], pre + xb[a], pre + jo[a], pre + (jl[a] === jr[a] ? jl[a] : `${jl[a]} / ${jr[a]}`)];
-    const rows = [['Ação', 'Teclado', 'Xbox', 'Par de Joy-Con', 'Um Joy-Con deitado (L / R)'],
-      ['Mover', I.scheme() === 'wasd' ? 'W A S D' : '← → ↑ ↓', 'LS ou direcional', 'Analógico ou setas', 'Analógico'],
-      row('Saltar', 'jump'), ['Golpear', I.scheme() === 'wasd' ? 'X ou J' : kb.attack, xb.attack, jo.attack, `${jl.attack} / ${jr.attack}`], ['Rajada', I.scheme() === 'wasd' ? 'Shift ou L' : 'C ou Shift', 'B ou RT', 'A ou ZR', `${jl.dash} / ${jr.dash}`], ['Curar (segure)', I.scheme() === 'wasd' ? 'I ou U' : kb.heal, xb.heal, jo.heal, `${jl.heal} / ${jr.heal}`],
-      row('Soltar ou ancorar o Eco', 'echo'), row('Chamar o Eco de volta', 'echo', 'segure '), row('Eco anda junto', 'follow'), ['Guiar o Eco andando', '—', 'RS', 'Analógico direito', '—'],
-      row('Trocar de lugar', 'swap'), row('Onda ressonante', 'wave'), ['Interagir', I.scheme() === 'wasd' ? 'E ou F' : '↑', '↑', '↑', '↑'], ['Mapa', 'Tab ou M', xb.map, jo.map, `${jl.map} / ${jr.map}`], row('Pausa', 'pause'), ['Manto', kb.cloak, 'na pausa', 'na pausa', 'na pausa']];
-    rows.forEach((r, i) => r.forEach((s, j) => text(c, s, [60, 290, 420, 572, 740][j], 86 + i * 25.6, { size: i ? 18 : 16, color: i ? (j ? '#ffe2a8' : '#d9caa8') : '#a4977c' })));
+    const jo = I.labelsOf('joy'), jl = I.labelsOf('joyL'), jr = I.labelsOf('joyR');
+    const row = (n, a, t, pre = '') => [n, pre + jo[a], pre + (jl[a] === jr[a] ? jl[a] : jl[a] + ' / ' + jr[a]), pre + t];
+    const rows = [['Ação', 'Par de Joy-Con', 'Um Joy-Con (L / R)', 'Botões na tela'], ['Mover', 'Analógico ou setas', 'Analógico', '◀ ▶ ▲ ▼'],
+      row('Saltar', 'jump', 'Pulo'), row('Golpear', 'attack', 'Ataque'), row('Rajada', 'dash', 'Rajada'), row('Curar (segure)', 'heal', 'Cura'), row('Soltar ou ancorar o Eco', 'echo', 'Eco'), row('Chamar o Eco', 'echo', 'Eco', 'segure '), row('Eco anda junto', 'follow', 'Junto'),
+      ['Guiar o Eco andando', 'Analógico direito', '—', '—'], row('Trocar de lugar', 'swap', 'Troca'), row('Onda ressonante', 'wave', 'Onda'), ['Interagir', '↑', '↑', 'Interagir'], row('Mapa', 'map', 'Mapa'), row('Pausa', 'pause', 'Pausa'), ['Manto', 'na pausa', 'na pausa', 'Manto']];
+    rows.forEach((r, i) => r.forEach((s, j) => text(c, s, [80, 340, 540, 760][j], 86 + i * 25.6, { size: i ? 18 : 16, color: i ? (j ? '#ffe2a8' : '#d9caa8') : '#a4977c' })));
   } });
   U.pause = () => ({ title: 'Pausa', onBack: () => EB.Game.resume(), items: [{ label: 'Continuar', fn: () => EB.Game.resume() }, { label: 'Manto', fn: () => U.open(U.cloak(false)) }, { label: 'Opções', fn: () => U.open(U.options()) }, { label: 'Controles', fn: () => U.open(U.controls()) }, { label: 'Salvar e sair', fn: () => EB.Game.quit() }] });
   U.cloak = (edit) => { const d = EB.Game.data, ab = Object.keys(d.ab).map((k) => Story.abilities[k].name).join(' · ') || 'nenhuma ainda'; const m = { title: 'Manto', sub: edit ? `Casas livres: ${d.slots - d.worn.length} de ${d.slots}` : `Habilidades: ${ab}`, align: 'left', x: 300, y: 190, lh: 34, shade: 0.86, descY: 470, items: d.threads.map((k) => ({ label: Story.threads[k].name, right: () => (d.worn.includes(k) ? 'vestido' : ''), desc: Story.threads[k].text + (edit ? '' : ' Só é possível trocar fios junto a um sino.'), fn: edit ? () => { const i = d.worn.indexOf(k); if (i >= 0) d.worn.splice(i, 1); else if (d.worn.length < d.slots) d.worn.push(k); else return S.play('no'); m.sub = `Casas livres: ${d.slots - d.worn.length} de ${d.slots}`; EB.Game.save(); } : undefined })) }; if (!d.threads.length) m.items.push({ label: 'Nenhum fio costurado', off: true }); m.items.push({ label: 'Voltar', fn: () => U.close() }); m.sel = d.threads.length ? 0 : 1; return m; };
@@ -2132,8 +2146,8 @@ noscript { color: #f3e6cd; font: 18px Georgia, serif; }
 
   EB.boot = () => {
     const cv = document.getElementById('game'), c = cv.getContext('2d', { alpha: false }); let sc = 1;
-    const fit = () => { const w = innerWidth, h = innerHeight, k = Math.min(w / VW, h / VH); cv.style.width = VW * k + 'px'; cv.style.height = VH * k + 'px'; sc = Math.min(2, Math.max(1, k * Math.min(devicePixelRatio || 1, 2))); cv.width = Math.round(VW * sc); cv.height = Math.round(VH * sc); G.vig = null; };
-    addEventListener('resize', fit); fit(); EB.applyOptions(); G.toTitle();
+    const fit = () => { const w = innerWidth, h = innerHeight - (EB.barH || 0), k = Math.min(w / VW, h / VH); cv.style.width = VW * k + 'px'; cv.style.height = VH * k + 'px'; sc = Math.min(1.34, Math.max(1, k)); cv.width = Math.round(VW * sc); cv.height = Math.round(VH * sc); G.vig = null; };
+    addEventListener('resize', fit); EB.fit = fit; fit(); EB.applyOptions(); G.toTitle();
     let last = performance.now(), acc = 0;
     const frame = (now) => { acc += Math.min(0.05, (now - last) / 1000); last = now; while (acc >= DT) { G.update(DT); acc -= DT; } G.draw(c, sc); if (!EB.halt) requestAnimationFrame(frame); };
     // fontes usadas só em canvas não carregam sozinhas
@@ -2161,16 +2175,16 @@ noscript { color: #f3e6cd; font: 18px Georgia, serif; }
   EB.equipped = () => (G.data.eq || [1]).slice(0, slots());
   const btn = document.createElement('button'), box = document.createElement('div'); let slot = 0;
   btn.textContent = 'Golpes da alma';
-  btn.style.cssText = 'display:none;position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));padding:10px 18px;background:#0b0d12;color:#8dffdc;border:1px solid #8dffdc;border-radius:8px';
+  btn.style.cssText = 'display:none;position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:10px;padding:10px 18px;background:#0b0d12;color:#8dffdc;border:1px solid #8dffdc;border-radius:8px';
   box.style.cssText = 'display:none;position:fixed;z-index:10;inset:0;overflow:auto;padding:16px;background:#07080bf5;color:#f3e6cd;font:14px sans-serif;text-align:center';
   document.body.append(btn, box);
   const item = (text, fn, on, off) => { const b = document.createElement('button'); b.textContent = text; b.disabled = off; b.onclick = fn; b.style.cssText = 'margin:4px;padding:9px 12px;border-radius:8px;border:1px solid #f3e6cd55;color:inherit;background:' + (on ? '#1f6b5c' : '#12151d') + ';opacity:' + (off ? 0.4 : 1); box.appendChild(b); };
   const draw = () => {
     box.innerHTML = '<p>Escolha o espaço e depois o golpe. O soco comum é sempre o ataque básico.</p>';
     const eq = EB.equipped();
-    for (let k = 0; k < 3; k++) item(k < slots() ? `G${k + 1}: ${EB.MOVES[eq[k]]?.[0] || 'vazio'}` : `G${k + 1}: bloqueado`, () => { slot = k; draw(); }, k === slot, k >= slots());
+    for (let k = 0; k < 3; k++) item(k < slots() ? `G${k + 1}: ${(EB.MOVES[eq[k]] || [])[0] || 'vazio'}` : `G${k + 1}: bloqueado`, () => { slot = k; draw(); }, k === slot, k >= slots());
     box.appendChild(document.createElement('hr'));
-    EB.MOVES.forEach((m, i) => { if (i) item(open(i) ? m[0] : `${m[0]} (${m[7]} chefes, ${m[8]} derrotas)`, () => { const l = EB.equipped(), old = l.indexOf(i); if (old >= 0) l[old] = l[slot] ?? null; l[slot] = i; G.data.eq = l; G.save(); draw(); }, eq.includes(i), !open(i)); });
+    EB.MOVES.forEach((m, i) => { if (i) item(open(i) ? m[0] : `${m[0]} (${m[7]} chefes, ${m[8]} derrotas)`, () => { const l = EB.equipped(), old = l.indexOf(i); if (old >= 0) l[old] = l[slot] != null ? l[slot] : null; l[slot] = i; G.data.eq = l; G.save(); draw(); }, eq.includes(i), !open(i)); });
     box.appendChild(document.createElement('br')); item('Fechar', () => { box.style.display = 'none'; });
   };
   btn.onclick = () => { slot = 0; draw(); box.style.display = 'block'; };
@@ -2213,5 +2227,80 @@ noscript { color: #f3e6cd; font: 18px Georgia, serif; }
   add('b', 'G1', ['s1'], 132, 132); add('b', 'G2', ['s2'], 72, 192); add('b', 'G3', ['s3'], 12, 198);
   add('t', '❚❚', ['pause', 'cancel'], 8, 0); add('t', 'MAPA', ['map'], 62, 0); add('t', 'JUNTO', ['follow'], 116, 0); add('t', 'MANTO', ['cloak'], 170, 0);
 })();
+</script>
+<style>
+body{box-sizing:border-box}
+#swbar{display:none;position:fixed;left:0;right:0;bottom:0;background:#0b0d12;text-align:center;padding:4px 0;z-index:6;-webkit-user-select:none;user-select:none}
+#swbar div{display:flex;justify-content:center}
+#swbar button,#swp button,#swg{font:600 15px sans-serif;color:#f3e6cd;background:#171b25;border:1px solid #6b6354;border-radius:6px;margin:2px;padding:0 6px;height:44px}
+#swbar button{flex:1 1 0;max-width:120px;min-width:0;font-size:14px;padding:0 1px}
+#swbar button.on,#swp button.on{background:#1f6b5c;border-color:#8dffdc}
+#swg{position:fixed;right:8px;top:8px;z-index:8}
+#swp{display:none;position:fixed;top:0;left:0;right:0;bottom:0;overflow:auto;z-index:20;background:#07080b;color:#f3e6cd;font:16px sans-serif;padding:16px}
+#swp pre{white-space:pre-wrap;word-break:break-all;font:15px/1.5 sans-serif}
+</style>
+<script>
+(function(){
+var I=EB.Input,G=EB.Game,tc=document.getElementById('tc');
+var $=function(t,p,txt){var e=document.createElement(t);if(txt)e.textContent=txt;if(p)p.appendChild(e);return e;};
+var bar=$('div',document.body),panel=$('div',document.body),gear=$('button',document.body,'Switch');
+bar.id='swbar';panel.id='swp';gear.id='swg';
+var mode='auto';try{mode=localStorage.getItem('eb_sw_mode')||'auto';}catch(e){}
+var held={},lock=false,lockBtn,lastPad=false,shown='';
+function down(a){a.forEach(function(k){I.touch.add(k);I.taps.add(k);});I.device='touch';EB.Audio.unlock();}
+function up(a){a.forEach(function(k){I.touch.delete(k);});}
+function release(){Object.keys(held).forEach(function(n){var h=held[n];clearTimeout(h.t);up(h.a);h.el.className='';delete held[n];});lock=false;if(lockBtn)lockBtn.className='';}
+function btn(row,label,acts,kind,ms){var el=$('button',row,label);el.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();
+ if(kind==='stop'){release();return;}
+ if(kind==='lock'){lock=!lock;el.className=lock?'on':'';return;}
+ var h=held[label];if(h){clearTimeout(h.t);up(h.a);el.className='';delete held[label];if(h.stay)return;}
+ var stay=(kind==='dir'&&(G.mode==='play'||G.mode==='map'))||lock;
+ if(kind==='dir'){['◀','▶','▲','▼'].forEach(function(n){var o=held[n],opp={'◀':'▶','▶':'◀','▲':'▼','▼':'▲'};if(o&&opp[label]===n){up(o.a);o.el.className='';delete held[n];}});}
+ down(acts);el.className='on';h=held[label]={a:acts,el:el,stay:stay};
+ if(!stay)h.t=setTimeout(function(){up(acts);el.className='';delete held[label];},ms||120);
+ if(kind!=='dir'&&lock){lock=false;lockBtn.className='';}
+});return el;}
+var r1=$('div',bar),r2=$('div',bar);
+btn(r1,'◀',['left'],'dir');btn(r1,'▶',['right'],'dir');btn(r1,'▲',['up','interact'],'dir');btn(r1,'▼',['down'],'dir');
+btn(r1,'Parar',[],'stop');lockBtn=btn(r1,'Segurar',[],'lock');
+btn(r1,'Pulo',['jump','confirm'],'',420);btn(r1,'Pulinho',['jump'],'',90);btn(r1,'Ataque',['attack']);btn(r1,'Rajada',['dash']);
+btn(r2,'Interagir',['interact','up']);btn(r2,'Eco',['echo']);btn(r2,'Troca',['swap']);btn(r2,'Onda',['wave']);btn(r2,'Cura',['heal']);btn(r2,'Modo',['auto']);btn(r2,'Junto',['follow']);
+btn(r2,'G1',['s1']);btn(r2,'G2',['s2']);btn(r2,'G3',['s3']);btn(r2,'Mapa',['map']);btn(r2,'Manto',['cloak']);btn(r2,'Voltar',['cancel']);btn(r2,'Pausa',['pause']);
+function pads(){if(!navigator.getGamepads)return [];try{return Array.prototype.filter.call(navigator.getGamepads(),function(p){return p&&p.connected;});}catch(e){return [];}}
+function current(){if(mode!=='auto')return mode;if(lastPad)return 'joy';if(touched)return 'touch';return 'cursor';}
+var touched=false,plus=0;document.addEventListener('touchstart',function(){touched=true;},true);
+function layout(){var m=current();tc.style.setProperty('display',m==='touch'?'block':'none','important');if(m===shown)return;shown=m;release();
+ bar.style.display=m==='cursor'?'block':'none';
+ EB.barH=m==='cursor'?bar.offsetHeight:0;document.body.style.paddingBottom=EB.barH+'px';EB.fit&&EB.fit();}
+/* diagnóstico */
+var moves=0,clicks=0,seenB={},seenA={},timer;
+document.addEventListener('mousemove',function(){moves++;},true);document.addEventListener('mousedown',function(){clicks++;},true);
+panel.addEventListener('pointerdown',function(e){e.stopPropagation();});gear.addEventListener('pointerdown',function(e){e.stopPropagation();});
+var info=null,test=null;
+function report(){var cv=document.createElement('canvas'),ua=navigator.userAgent,wk=(ua.match(/AppleWebKit\/([\d.]+)/)||[])[1],nb=(ua.match(/NintendoBrowser\/([\d.]+)/)||[])[1],l=pads();
+ var ok=!!(cv.getContext&&cv.getContext('2d'));
+ info.textContent=['Navegador: '+(/Nintendo Switch/.test(ua)?'Nintendo Switch':'outro')+(nb?' (NintendoBrowser '+nb+')':''),'WebKit: '+(wk||'não informado'),'User agent: '+ua,
+ 'Área disponível: '+innerWidth+' × '+innerHeight+' (densidade '+(window.devicePixelRatio||1)+')','Canvas 2D: '+(ok?'sim':'NÃO'),'Áudio Web: '+(window.AudioContext||window.webkitAudioContext?'sim':'não'),
+ 'Salvamento: '+(function(){try{localStorage.setItem('eb_t','1');localStorage.removeItem('eb_t');return 'sim';}catch(e){return 'não (só até fechar)';}})(),
+ 'Gamepad API: '+(navigator.getGamepads?'presente':'ausente'),'Controles detectados: '+l.length,'Compatibilidade: '+(!ok?'incompatível':l.length?'Joy-Con/controle legível':'jogável pelos controles na tela')].join('\n');
+ var s='';l.forEach(function(p){Array.prototype.forEach.call(p.buttons,function(b,i){if(b.pressed||b.value>0.35)seenB[i]=1;});Array.prototype.forEach.call(p.axes,function(v,i){if(Math.abs(v)>0.4)seenA[i]=1;});
+ s+=p.id+' ['+(p.mapping||'sem mapeamento')+']\nEixos: '+Array.prototype.map.call(p.axes,function(v){return v.toFixed(2);}).join(' ')+'\n';});
+ var b=Object.keys(seenB),a=Object.keys(seenA);
+ test.textContent=s+'Botões reconhecidos: '+(b.join(', ')||'nenhum')+'\nEixos reconhecidos: '+(a.join(', ')||'nenhum')+'\nMovimentos do cursor: '+moves+' | cliques: '+clicks+'\n\nResultado: '+(b.length||a.length?'o jogo ESTÁ recebendo o controle pela Gamepad API.':moves||clicks?'só o cursor do navegador foi recebido até agora.':'nenhum comando recebido ainda.');}
+function close(){clearInterval(timer);panel.style.display='none';EB.swOpen=false;I.clear();}
+EB.openSwitch=function(){release();EB.swOpen=true;panel.textContent='';panel.style.display='block';moves=clicks=0;seenB={};seenA={};
+ var x=$('button',panel,'Fechar');x.onclick=close;$('h2',panel,'Controles na tela');
+ [['auto','Automático'],['joy','Só Joy-Con'],['cursor','Barra para o cursor'],['touch','Tela de toque']].forEach(function(o){var b=$('button',panel,o[1]);if(mode===o[0])b.className='on';b.onclick=function(){mode=o[0];try{localStorage.setItem('eb_sw_mode',mode);}catch(e){}shown='';layout();close();EB.openSwitch();};});
+ $('h2',panel,'Teste do Joy-Con');$('p',panel,'Aperte cada botão e mova os dois analógicos. Segure + para fechar.');test=$('pre',panel);$('h2',panel,'Diagnóstico');info=$('pre',panel);clearInterval(timer);report();timer=setInterval(report,150);};
+gear.onclick=EB.openSwitch;
+var update=G.update;G.update=function(dt){if(EB.swOpen){return;}update.call(G,dt);};
+setInterval(function(){var p=pads().some(function(g){return Array.prototype.some.call(g.buttons,function(b){return b.pressed;})||Array.prototype.some.call(g.axes,function(v,i){return i<4&&Math.abs(v)>0.4;});});if(p)lastPad=true;
+ plus=EB.swOpen&&pads().some(function(g){return g.buttons[9]&&g.buttons[9].pressed;})?plus+1:0;if(plus>15)close();
+ gear.style.display=G.mode==='title'||G.mode==='pause'?'block':'none';layout();},100);
+layout();
+})();
+</script>
+<script>
+(function(){var m={37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown'};['keydown','keyup'].forEach(function(t){addEventListener(t,function(e){if(e.code||!m[e.keyCode])return;e.preventDefault();dispatchEvent(new KeyboardEvent(t,{code:m[e.keyCode]}));});});})();
 </script>
 </body></html>
