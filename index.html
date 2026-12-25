@@ -1880,7 +1880,7 @@ noscript { color: #f3e6cd; font: 18px Georgia, serif; }
   });
 
   // ---- menus prontos ----
-  U.titleMenu = () => ({ bare: true, back: false, align: 'left', x: 96, y: 262, items: [{ label: 'Jogar', fn: () => U.open(U.slots()) }, { label: 'Opções', fn: () => U.open(U.options()) }, { label: 'Controles', fn: () => U.open(U.controls()) }] });
+  U.titleMenu = () => ({ bare: true, back: false, align: 'left', x: 96, y: 262, items: [{ label: 'Jogar', fn: () => U.open(U.slots()) }, { label: 'Opções', fn: () => U.open(U.options()) }, { label: 'Controles', fn: () => U.open(U.controls()) }, { label: 'Tela cheia', fn: () => U.fullscreen() }] });
   U.fullscreen = () => { try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* indisponível */ } };
   U.slots = () => { const mk = (i) => { const d = EB.Save.load(i); return { label: d ? EB.Rooms[d.bell.room].name : 'Novo despertar', right: d ? `${Math.floor(d.time / 3600)}h${String(Math.floor(d.time / 60) % 60).padStart(2, '0')}` : 'vazio', desc: d ? `${Object.keys(d.visited).length} salas · ${d.maxHp} sinos de vida · ${d.shards} cacos · ${d.notes} notas` : 'Começar uma nova jornada neste espaço.', fn: () => EB.Game.begin(i) }; }; const it = [0, 1, 2].map(mk); it.push({ label: 'Apagar um registro', fn: () => U.open(U.erase()) }, { label: 'Voltar', fn: () => U.close() }); return { title: 'Escolha um registro', align: 'left', x: 300, y: 200, items: it, shade: 0.93 }; };
   U.erase = () => ({ title: 'Apagar qual?', sub: 'Não há como desfazer.', align: 'left', x: 300, y: 220, shade: 0.9, items: [0, 1, 2].map((i) => { const d = EB.Save.load(i); return { label: d ? EB.Rooms[d.bell.room].name : 'vazio', off: !d, fn: () => { EB.Save.erase(i); U.close(); U.close(); U.open(U.slots()); } }; }).concat([{ label: 'Voltar', fn: () => U.close() }]) });
@@ -1896,7 +1896,7 @@ noscript { color: #f3e6cd; font: 18px Georgia, serif; }
   } });
   U.pause = () => ({ title: 'Pausa', onBack: () => EB.Game.resume(), items: [{ label: 'Continuar', fn: () => EB.Game.resume() }, { label: 'Manto', fn: () => U.open(U.cloak(false)) }, { label: 'Opções', fn: () => U.open(U.options()) }, { label: 'Controles', fn: () => U.open(U.controls()) }, { label: 'Salvar e sair', fn: () => EB.Game.quit() }] });
   U.cloak = (edit) => { const d = EB.Game.data, ab = Object.keys(d.ab).map((k) => Story.abilities[k].name).join(' · ') || 'nenhuma ainda'; const m = { title: 'Manto', sub: edit ? `Casas livres: ${d.slots - d.worn.length} de ${d.slots}` : `Habilidades: ${ab}`, align: 'left', x: 300, y: 190, lh: 34, shade: 0.86, descY: 470, items: d.threads.map((k) => ({ label: Story.threads[k].name, right: () => (d.worn.includes(k) ? 'vestido' : ''), desc: Story.threads[k].text + (edit ? '' : ' Só é possível trocar fios junto a um sino.'), fn: edit ? () => { const i = d.worn.indexOf(k); if (i >= 0) d.worn.splice(i, 1); else if (d.worn.length < d.slots) d.worn.push(k); else return S.play('no'); m.sub = `Casas livres: ${d.slots - d.worn.length} de ${d.slots}`; EB.Game.save(); } : undefined })) }; if (!d.threads.length) m.items.push({ label: 'Nenhum fio costurado', off: true }); m.items.push({ label: 'Voltar', fn: () => U.close() }); m.sel = d.threads.length ? 0 : 1; return m; };
-  U.rest = () => { const G = EB.Game, it = [{ label: 'Levantar', fn: () => G.resume() }, { label: 'Vestir fios', fn: () => U.open(U.cloak(true)) }]; if (G.data.ab.travel) it.push({ label: 'Viajar pelos sinos', fn: () => U.open(U.travel()) }); return { title: 'O sino te escuta', sub: 'Vida restaurada. Jornada salva.', items: it, onBack: () => G.resume(), shade: 0.5 }; };
+  U.rest = () => { const G = EB.Game, it = [{ label: 'Levantar', fn: () => G.resume() }, { label: 'Vestir fios', fn: () => U.open(U.cloak(true)) }]; it.push({ label: 'Tela cheia', fn: () => U.fullscreen() }); it.push({ label: 'Golpes', fn: () => U.open(EB.movesMenu(U, 0)) }); it.push({ label: 'Viajar pelos sinos', fn: () => U.open(U.travel()) }); return { title: 'O sino te escuta', sub: 'Vida restaurada. Jornada salva.', items: it, onBack: () => G.resume(), shade: 0.5 }; };
   U.travel = () => { const G = EB.Game; return { title: 'Para onde?', align: 'left', x: 300, y: 170, lh: 34, shade: 0.86, items: G.data.bells.map((b) => ({ label: EB.Rooms[b.room].name, right: Story.regions[EB.Rooms[b.room].region], off: b.room === G.room.id, fn: () => G.travel(b) })).concat([{ label: 'Voltar', fn: () => U.close() }]), sel: G.data.bells.findIndex((b) => b.room !== G.room.id) >= 0 ? G.data.bells.findIndex((b) => b.room !== G.room.id) : G.data.bells.length }; };
   U.shop = () => { const G = EB.Game, d = G.data; const m = { title: 'Fios de Murta', align: 'left', x: 300, y: 210, shade: 0.8, onBack: () => G.resume(), items: [] }; for (const k in Story.threads) { const s = Story.threads[k]; if (!s.cost) continue; m.items.push({ label: s.name, right: () => (d.threads.includes(k) ? 'seu' : s.cost + ' cacos'), desc: () => `${s.text}  Você tem ${d.shards} cacos.`, fn: () => { if (d.threads.includes(k) || d.shards < s.cost) return S.play('no'); d.shards -= s.cost; d.threads.push(k); S.play('item'); G.save(); } }); } m.items.push({ label: 'Até logo', fn: () => G.resume() }); return m; };
 })();
@@ -2535,6 +2535,7 @@ const L=[
 const known=()=>(G.data.tech=G.data.tech||[0]);
 const foes=(x,y,r)=>G.enemies.filter(e=>!e.dead&&!e.dormant&&EB.dist(x,y,e.cx,e.cy)<r);
 function pick(e,dir,heavy){
+  { const j=EB.equipped(dir+heavy); return j<0||(L[j][8].includes('counter')&&!(e.parryT>0))?null:j; }
   const f=e.foe(), d=f?EB.dist(e.x,e.y,f.cx,f.cy):60, crowd=foes(e.x,e.y,100).length, danger=G.shots.some(s=>!s.friend&&EB.dist(s.x,s.y,e.x,e.y)<110);
   let best=null,top=-1e9;
   for(const i of known()){ const m=L[i], fx=m[8];
@@ -2606,13 +2607,13 @@ setInterval(()=>{
   const k=known(), i=L.findIndex((m,i)=>!k.includes(i)&&m[11](G.data.flags,G.data));
   if(i<0)return; k.push(i); G.save(); const m=L[i];
   FX.ring(G.player.cx,G.player.cy,C.soul,160,.9,6);FX.burst(G.player.cx,G.player.cy,40,C.soul);EB.Audio.play('toll');
-  G.say('Novo golpe: '+m[0],['A alma se lembrou de um movimento.','Para usar: '+how(m)+'.']);
+  G.card('Novo golpe: '+m[0],'Para usar: '+how(m)+'.',C.soul);
 },900);
 const btn=document.createElement('button'),box=document.createElement('div');
 btn.textContent='Repertório da alma';
 btn.style.cssText='display:none;position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:10px;padding:10px 18px;background:#0b0d12;color:#8dffdc;border:1px solid #8dffdc;border-radius:8px';
 box.style.cssText='display:none;position:fixed;z-index:10;inset:0;overflow:auto;padding:16px;background:#07080bf5;color:#f3e6cd;font:15px/1.7 sans-serif';
-document.body.append(btn,box);
+
 btn.onclick=()=>{box.innerHTML='<p>Toque para fechar.</p>'+L.map((m,i)=>known().includes(i)?'<div style="color:#8dffdc">'+m[0]+': '+how(m)+'</div>':'<div style="opacity:.55">Não aprendido: '+m[10]+'</div>').join('');box.style.display='block';};
 box.onclick=()=>box.style.display='none';
 for(const el of[btn,box])el.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -2743,6 +2744,39 @@ add('Órbita','n',1,9,1,118,0,3,'around','spin','astronomo','o Astrônomo Cego')
 add('Martelo oco','d',0,28,1.2,80,30,1,'down break push','slam','ferreiro','o Ferreiro Oco');
 add('Maré cheia','s',1,22,1.4,100,34,1,'wave push','burst','leviata','o Leviatã Afogado');
 add('Último sino','n',1,40,2.2,130,0,1,'around break push','burst','primordial','o Silêncio Primordial');
+})();
+</script>
+<script>
+// um golpe por chefe, entregue como as habilidades
+(function(){
+const G=EB.Game,L=EB.Tech.list,gain=G.gain.bind(G);
+const M={porteiro:'Esquiva',vitralia:'Soco carregado',malho:'Puxão',soluna:'Salto ofensivo',vigia:'Cabeçada',matriarca:'Arremesso',aranha:'Derrubada',carrasco:'Gancho ascendente',sentinela:'Palma gélida',colecionador:'Laço de páginas',rei:'Machado de cinzas',dama:'Aparar',devorador:'Rasteira',besta:'Garra rubra',cavaleiro:'Voadora',astronomo:'Órbita',guardiao:'Imobilização',fragmentado:'Contra-ataque',ferreiro:'Martelo oco',leviata:'Maré cheia',adormecido:'Onda de impacto',observador:'Recuo',ultimo:'Rompimento',primordial:'Último sino'};
+const idx={};
+for(const k in M){const i=L.findIndex(m=>m[0]===M[k]);idx[k]=i;L[i][10]='Vença '+EB.Bosses[k].name;L[i][11]=()=>false;}
+G.gain=function(k){if(!k.startsWith('mv:'))return gain(k);const m=L[+k.slice(3)],t=(G.data.tech=G.data.tech||[0]);if(!t.includes(+k.slice(3)))t.push(+k.slice(3));G.save();
+ G.card('Novo golpe: '+m[0],'Para usar: '+(m[2]?'ZR (tecla 1)':'Ataque')+({n:' sem direção',s:' + lado',u:' + cima',d:' + baixo'})[m[1]]+'.',EB.C.soul);};
+let room=null,put=false;
+setInterval(()=>{if(G.room!==room){room=G.room;put=false;}
+ if(put||G.mode!=='play'||!G.data||G.boss||G.cut>0||G.trans||!room)return;
+ const e=room.def.ents.find(e=>e[0]==='boss'),a=room.def.arena;if(!e||!a||!G.data.flags['b_'+e[1]])return;
+ const i=idx[e[1]];if(i===undefined||(G.data.tech||[0]).includes(i))return;
+ const p=EB.makeProp(['ability',(a[0]+a[1])/2+4,a[2],'mv:'+i],98,G);if(p){G.props.push(p);put=true;}},400);
+})();
+</script>
+<script>
+// só os 24 golpes de chefe (mais o soco básico)
+(function(){
+const G=EB.Game,L=EB.Tech.list,boss={};
+for(const t in EB.Bosses){const i=L.findIndex(m=>m[10]==='Vença '+EB.Bosses[t].name);if(i>0)boss[i]=t;}
+L.forEach(m=>m[11]=()=>false);
+setInterval(()=>{const d=G.data;if(!d||!d.tech)return;for(let k=d.tech.length-1;k>=0;k--){const i=d.tech[k];if(i&&!(boss[i]&&d.flags['b_'+boss[i]]))d.tech.splice(k,1);}},500);
+const how=m=>(m[2]?'ZR (tecla 1)':'Ataque')+({n:' sem direção',s:' + lado',u:' + cima',d:' + baixo'})[m[1]];
+const slot=m=>m[1]+m[2];
+EB.equipped=k=>{const d=G.data,q=(d.eq=d.eq||{}),t=d.tech||[0];if(q[k]===-1)return -1;if(t.includes(q[k]))return q[k];const i=t.find(i=>i&&slot(L[i])===k);return i===undefined?-1:(q[k]=i);};
+EB.movesMenu=(U,pg)=>{const all=Object.keys(boss).map(Number),know=G.data.tech||[0],n=Math.ceil(all.length/6);
+ const items=all.slice(pg*6,pg*6+6).map(i=>{const tem=know.includes(i);const k=slot(L[i]);return{label:tem?L[i][0]:'???',right:()=>tem&&EB.equipped(k)===i?'equipado':'',desc:tem?'Para usar: '+how(L[i])+'. Só um golpe por comando.':L[i][10]+'.',fn:tem?()=>{G.data.eq[k]=EB.equipped(k)===i?-1:i;G.save();}:undefined};});
+ items.push({label:'Próxima página',fn:()=>{U.close();U.open(EB.movesMenu(U,(pg+1)%n));}},{label:'Voltar',fn:()=>U.close()});
+ return{title:'Golpes',sub:all.filter(i=>know.includes(i)).length+' de '+all.length+' · página '+(pg+1)+' de '+n,align:'left',x:300,y:170,lh:32,shade:.86,descY:470,items};};
 })();
 </script>
 </body></html>
